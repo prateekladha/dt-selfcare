@@ -21,8 +21,8 @@ variable "kubernetes_version" {
 }
 variable "node_count" {
   type        = number
-  default     = 1
-  description = "Set to 0 to park the platform at near-zero cost; control plane, DB and data stay."
+  default     = 0
+  description = "Paid E5 (amd64) pool, parked at 0 since 2026-12-07: workloads run on the free A1 pool (arm_node_count). Raise it if A1 capacity is ever lost."
 }
 variable "node_shape" {
   type        = string
