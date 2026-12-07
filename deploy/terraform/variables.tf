@@ -35,7 +35,25 @@ variable "node_ocpus" {
 }
 variable "node_memory_gb" {
   type    = number
-  default = 16
+  default = 8
+}
+variable "arm_node_count" {
+  type        = number
+  default     = 1
+  description = "Always-Free Ampere A1 pool (arm64). Free up to 4 OCPU / 24 GB in total across the tenancy."
+}
+variable "arm_node_ocpus" {
+  type    = number
+  default = 2
+}
+variable "arm_node_memory_gb" {
+  type    = number
+  default = 12
+}
+variable "selfcare_enabled" {
+  type        = bool
+  default     = false
+  description = "The self-care app's own resources (streams, raw bucket, image repos, app secrets). Retired on 2026-12-06; set true to redeploy the product. The cluster, network, DB and IAM are always managed."
 }
 variable "usage_partitions" {
   type        = number

@@ -1,11 +1,10 @@
-# Production delivery. Runs ONLY for main, i.e. after a pull request was validated (pr.yml) and merged
-# (main is protected: no direct pushes). Builds + pushes images, helm upgrade, in-cluster smoke test,
-# browser e2e on the live site.
+# Production delivery: builds + pushes images, helm upgrade, in-cluster smoke test, browser e2e on the
+# live site. The product was retired on 2026-12-06, so this runs ONLY when started by hand (Actions →
+# deploy-prod → Run workflow); a merge to main never deploys. To redeploy: terraform apply with
+# selfcare_enabled=true, put the app secrets back, then run this workflow.
 name: deploy-prod
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:

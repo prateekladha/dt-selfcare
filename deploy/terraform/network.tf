@@ -113,6 +113,12 @@ resource "oci_core_security_list" "lb" {
     protocol    = "6"
     destination = local.workers_cidr
   }
+
+  # The OKE cloud controller adds and removes rules here for every LoadBalancer Service (NodePorts,
+  # health checks). Terraform must not fight it, or an apply would cut traffic to the ingress.
+  lifecycle {
+    ignore_changes = [ingress_security_rules, egress_security_rules]
+  }
 }
 
 resource "oci_core_security_list" "workers" {
@@ -134,6 +140,12 @@ resource "oci_core_security_list" "workers" {
   egress_security_rules {
     protocol    = "all"
     destination = "0.0.0.0/0"
+  }
+
+  # The OKE cloud controller adds and removes rules here for every LoadBalancer Service (NodePorts,
+  # health checks). Terraform must not fight it, or an apply would cut traffic to the ingress.
+  lifecycle {
+    ignore_changes = [ingress_security_rules]
   }
 }
 

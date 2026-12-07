@@ -8,8 +8,9 @@ data "oci_containerengine_node_pool_option" "opts" {
 }
 
 locals {
-  k8s_minor = trimprefix(var.kubernetes_version, "v")
-  is_arm    = length(regexall("A1", var.node_shape)) > 0
+  k8s_minor  = trimprefix(var.kubernetes_version, "v")
+  is_arm     = length(regexall("A1", var.node_shape)) > 0
+  oke_images = data.oci_containerengine_node_pool_option.opts.sources
   # Latest Oracle Linux OKE image for our Kubernetes version and the node CPU architecture.
   node_image_id = [
     for s in data.oci_containerengine_node_pool_option.opts.sources : s.image_id
@@ -83,5 +84,55 @@ resource "oci_containerengine_node_pool" "a1" {
   initial_node_labels {
     key   = "pool"
     value = "a1"
+  }
+}
+
+# Always-Free Ampere A1 (arm64) pool. All images are built multi-arch (amd64 + arm64) by CI.
+# Created with the OCI CLI on 2026-12-07 while A1 capacity was available in Mumbai, then imported.
+locals {
+  arm_image_id = [
+    for s in local.oke_images : s.image_id
+    if length(regexall("aarch64", s.source_name)) > 0
+    && length(regexall("OKE-${local.k8s_minor}-", s.source_name)) > 0
+    && length(regexall("GPU", s.source_name)) == 0
+  ][0]
+}
+
+resource "oci_containerengine_node_pool" "arm" {
+  compartment_id     = var.compartment_ocid
+  cluster_id         = oci_containerengine_cluster.main.id
+  name               = "${var.name}-arm"
+  kubernetes_version = var.kubernetes_version
+  node_shape         = "VM.Standard.A1.Flex"
+
+  node_shape_config {
+    ocpus         = var.arm_node_ocpus
+    memory_in_gbs = var.arm_node_memory_gb
+  }
+
+  node_source_details {
+    source_type             = "IMAGE"
+    image_id                = local.arm_image_id
+    boot_volume_size_in_gbs = 100
+  }
+
+  node_config_details {
+    size = var.arm_node_count
+    placement_configs {
+      availability_domain = data.oci_identity_availability_domains.ads.availability_domains[0].name
+      subnet_id           = oci_core_subnet.workers.id
+    }
+  }
+
+  node_metadata = oci_containerengine_node_pool.a1.node_metadata
+
+  initial_node_labels {
+    key   = "pool"
+    value = "arm"
+  }
+
+  lifecycle {
+    # A newer OKE image only affects nodes created later; don't churn the pool just because one was published.
+    ignore_changes = [node_source_details[0].image_id]
   }
 }
