@@ -85,7 +85,7 @@ resource "oci_identity_policy" "workloads" {
   compartment_id = var.compartment_ocid
   name           = "${var.name}-workloads"
   description    = "Least-privilege access for ${var.name} workloads and CI"
-  statements = [
+  statements = concat([
     "Allow group ${oci_identity_group.svc.name} to use stream-push in ${local.cpt}",
     "Allow group ${oci_identity_group.svc.name} to use stream-pull in ${local.cpt}",
     "Allow group ${oci_identity_group.svc.name} to read repos in ${local.cpt}",
@@ -94,7 +94,9 @@ resource "oci_identity_policy" "workloads" {
     "Allow group ${oci_identity_group.ci.name} to manage repos in ${local.cpt}",
     "Allow group ${oci_identity_group.ci.name} to use clusters in ${local.cpt}",
     "Allow group ${oci_identity_group.ci.name} to read secret-family in ${local.cpt}",
-  ]
+    ], var.selfcare_enabled ? [
+    "Allow dynamic-group ${oci_identity_dynamic_group.nodes.name} to manage objects in ${local.cpt} where target.bucket.name='${oci_objectstorage_bucket.raw[0].name}'",
+  ] : [])
 }
 
 resource "oci_identity_policy" "ocir_tenancy" {
@@ -113,4 +115,14 @@ resource "oci_identity_policy" "objectstorage_service" {
   name           = "${var.name}-objectstorage-lifecycle"
   description    = "Lets Object Storage run lifecycle rules (archive/delete) on our buckets"
   statements     = ["Allow service objectstorage-${var.region} to manage object-family in ${local.cpt}"]
+}
+
+# ---- Container registry repositories (private) ----
+resource "oci_artifacts_container_repository" "repos" {
+  # Self-care only (retired 2026-12-06): created when var.selfcare_enabled.
+  for_each       = var.selfcare_enabled ? toset(["core-api", "usage-collector", "usage-aggregator", "network-emulator", "web", "llm-gateway"]) : toset([])
+  compartment_id = var.compartment_ocid
+  display_name   = "${var.name}/${each.key}"
+  is_public      = false
+  is_immutable   = false
 }

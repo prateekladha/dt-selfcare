@@ -50,6 +50,16 @@ variable "arm_node_memory_gb" {
   type    = number
   default = 12
 }
+variable "selfcare_enabled" {
+  type        = bool
+  default     = false
+  description = "The self-care app's own resources (streams, raw bucket, image repos, app secrets). Retired on 2026-12-06; set true to redeploy the product. The cluster, network, DB and IAM are always managed."
+}
+variable "usage_partitions" {
+  type        = number
+  default     = 4
+  description = "Fixed at stream creation (OCI). Sizing: ~1 partition per 1 MB/s compressed ingest."
+}
 variable "api_allowed_cidrs" {
   type        = list(string)
   default     = ["0.0.0.0/0"]

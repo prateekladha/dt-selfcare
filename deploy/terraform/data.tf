@@ -43,7 +43,94 @@ locals {
   ][0]
 }
 
-# ---------------- Object Storage namespace (OCIR + tfstate) ----------------
+# ---------------- Streaming (Kafka-compatible) ----------------
+# Self-care only: created when var.selfcare_enabled (retired 2026-12-06).
+resource "oci_streaming_stream_pool" "main" {
+  count          = var.selfcare_enabled ? 1 : 0
+  compartment_id = var.compartment_ocid
+  name           = "${var.name}-pool"
+  kafka_settings {
+    auto_create_topics_enable = false
+    log_retention_hours       = 48
+    num_partitions            = 1
+  }
+}
+
+resource "oci_streaming_stream" "usage" {
+  count              = var.selfcare_enabled ? 1 : 0
+  name               = "usage-events"
+  partitions         = var.usage_partitions
+  retention_in_hours = 48
+  stream_pool_id     = oci_streaming_stream_pool.main[0].id
+}
+
+resource "oci_streaming_stream" "alerts" {
+  count              = var.selfcare_enabled ? 1 : 0
+  name               = "usage-alerts"
+  partitions         = 1
+  retention_in_hours = 48
+  stream_pool_id     = oci_streaming_stream_pool.main[0].id
+}
+
+resource "oci_streaming_stream" "payments" {
+  count              = var.selfcare_enabled ? 1 : 0
+  name               = "payment-events"
+  partitions         = 1
+  retention_in_hours = 48
+  stream_pool_id     = oci_streaming_stream_pool.main[0].id
+}
+
+# Order lifecycle events (transactional outbox -> projections: notifications, home cache, assistant context)
+resource "oci_streaming_stream" "orders" {
+  count              = var.selfcare_enabled ? 1 : 0
+  name               = "order-events"
+  partitions         = 1
+  retention_in_hours = 48
+  stream_pool_id     = oci_streaming_stream_pool.main[0].id
+}
+
+# Confirmations published by the legacy order systems (via the country adapters) -> workflow signals
+resource "oci_streaming_stream" "bss" {
+  count              = var.selfcare_enabled ? 1 : 0
+  name               = "bss-events"
+  partitions         = 1
+  retention_in_hours = 48
+  stream_pool_id     = oci_streaming_stream_pool.main[0].id
+}
+
+# ---------------- Object Storage: raw usage archive ----------------
 data "oci_objectstorage_namespace" "ns" {
   compartment_id = var.tenancy_ocid
+}
+
+resource "oci_objectstorage_bucket" "raw" {
+  count          = var.selfcare_enabled ? 1 : 0
+  compartment_id = var.compartment_ocid
+  namespace      = data.oci_objectstorage_namespace.ns.namespace
+  name           = "${var.name}-usage-raw"
+  access_type    = "NoPublicAccess"
+  versioning     = "Disabled"
+}
+
+resource "oci_objectstorage_object_lifecycle_policy" "raw" {
+  count     = var.selfcare_enabled ? 1 : 0
+  namespace = data.oci_objectstorage_namespace.ns.namespace
+  bucket    = oci_objectstorage_bucket.raw[0].name
+  rules {
+    name        = "archive-after-30d"
+    action      = "ARCHIVE"
+    is_enabled  = true
+    time_amount = 30
+    time_unit   = "DAYS"
+    target      = "objects"
+  }
+  rules {
+    name        = "delete-after-400d"
+    action      = "DELETE"
+    is_enabled  = true
+    time_amount = 400
+    time_unit   = "DAYS"
+    target      = "objects"
+  }
+  depends_on = [oci_identity_policy.objectstorage_service]
 }
