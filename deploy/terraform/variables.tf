@@ -35,12 +35,20 @@ variable "node_ocpus" {
 }
 variable "node_memory_gb" {
   type    = number
-  default = 16
+  default = 8
 }
-variable "usage_partitions" {
+variable "arm_node_count" {
   type        = number
-  default     = 4
-  description = "Fixed at stream creation (OCI). Sizing: ~1 partition per 1 MB/s compressed ingest."
+  default     = 1
+  description = "Always-Free Ampere A1 pool (arm64). Free up to 4 OCPU / 24 GB in total across the tenancy."
+}
+variable "arm_node_ocpus" {
+  type    = number
+  default = 2
+}
+variable "arm_node_memory_gb" {
+  type    = number
+  default = 12
 }
 variable "api_allowed_cidrs" {
   type        = list(string)

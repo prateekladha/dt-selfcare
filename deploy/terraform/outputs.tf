@@ -1,9 +1,6 @@
 output "cluster_id" { value = oci_containerengine_cluster.main.id }
 output "namespace" { value = data.oci_objectstorage_namespace.ns.namespace }
 output "ocir_registry" { value = "${var.region}.ocir.io/${data.oci_objectstorage_namespace.ns.namespace}/${var.name}" }
-output "stream_bootstrap" { value = "cell-1.streaming.${var.region}.oci.oraclecloud.com:9092" }
-output "stream_pool_id" { value = oci_streaming_stream_pool.main.id }
-output "raw_bucket" { value = oci_objectstorage_bucket.raw.name }
 output "vault_id" { value = oci_kms_vault.main.id }
 output "adb_id" { value = oci_database_autonomous_database.main.id }
 output "ocir_username_svc" { value = "${data.oci_objectstorage_namespace.ns.namespace}/${oci_identity_user.svc.name}" }

@@ -91,7 +91,6 @@ resource "oci_identity_policy" "workloads" {
     "Allow group ${oci_identity_group.svc.name} to read repos in ${local.cpt}",
     "Allow dynamic-group ${oci_identity_dynamic_group.nodes.name} to read secret-family in ${local.cpt}",
     "Allow dynamic-group ${oci_identity_dynamic_group.nodes.name} to read buckets in ${local.cpt}",
-    "Allow dynamic-group ${oci_identity_dynamic_group.nodes.name} to manage objects in ${local.cpt} where target.bucket.name='${oci_objectstorage_bucket.raw.name}'",
     "Allow group ${oci_identity_group.ci.name} to manage repos in ${local.cpt}",
     "Allow group ${oci_identity_group.ci.name} to use clusters in ${local.cpt}",
     "Allow group ${oci_identity_group.ci.name} to read secret-family in ${local.cpt}",
@@ -114,13 +113,4 @@ resource "oci_identity_policy" "objectstorage_service" {
   name           = "${var.name}-objectstorage-lifecycle"
   description    = "Lets Object Storage run lifecycle rules (archive/delete) on our buckets"
   statements     = ["Allow service objectstorage-${var.region} to manage object-family in ${local.cpt}"]
-}
-
-# ---- Container registry repositories (private) ----
-resource "oci_artifacts_container_repository" "repos" {
-  for_each       = toset(["core-api", "usage-collector", "usage-aggregator", "network-emulator", "web", "llm-gateway"])
-  compartment_id = var.compartment_ocid
-  display_name   = "${var.name}/${each.key}"
-  is_public      = false
-  is_immutable   = false
 }

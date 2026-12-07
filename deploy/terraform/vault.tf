@@ -18,47 +18,14 @@ resource "oci_kms_key" "main" {
   }
 }
 
-resource "random_password" "jwt" {
-  length  = 48
-  special = false
-}
-
-resource "random_password" "demo" {
-  length  = 14
-  special = false
-}
-
-resource "random_password" "source_token" {
-  length  = 40
-  special = false
-}
-
-resource "random_password" "llm_gateway_key" {
-  length  = 40
-  special = false
-}
-
-resource "random_password" "admin_token_secret" {
-  length  = 40
-  special = false
-}
-
 locals {
-  stream_username = "${data.oci_identity_tenancy.this.name}/${oci_identity_user.svc.name}/${oci_streaming_stream_pool.main.id}"
+  # Self-care was retired on 2026-12-06; only the DB secrets remain (rockstar-radar and aidlc share dt-selfcare-adb).
   secrets = {
-    "db-admin-password"       = random_password.db_admin.result
-    "db-app-password"         = random_password.db_app.result
-    "db-dsn"                  = local.adb_tls_low
-    "stream-username"         = local.stream_username
-    "stream-password"         = oci_identity_auth_token.svc.token
-    "jwt-secret"              = random_password.jwt.result
-    "demo-password"           = random_password.demo.result
-    "collector-source-tokens" = jsonencode({ "emu-mediation-01" = random_password.source_token.result, "emu-loadgen-01" = random_password.source_token.result })
-    "source-token"            = random_password.source_token.result
-    "llm-gateway-key"         = "sk-${random_password.llm_gateway_key.result}"
+    "db-admin-password" = random_password.db_admin.result
+    "db-app-password"   = random_password.db_app.result
+    "db-dsn"            = local.adb_tls_low
   }
 }
-
 data "oci_identity_tenancy" "this" {
   tenancy_id = var.tenancy_ocid
 }
